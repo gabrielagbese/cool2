@@ -11,23 +11,65 @@ import ShaderToyMaterial from 'three-shadertoy-material';
 import SkyBackdropPlane from './SkyBackdropPlane';
 import { ShadertoyReact } from 'shadertoy-react';
 import { SkyPlane } from './SkyPlane';
+import { Leva, useControls } from 'leva'; // <-- add Leva
 
 
 
-function GroundPlane() {
+// Green plane component with higher renderOrder and leva controls
+function GreenPlane() {
+	const ref = useRef();
+
+	// Static values previously controlled by Leva
+	const width = 5;
+	const height = 5;
+	const x = 0;
+	const y = -1;
+	const z = 0;
+	const rotX = -90; // in degrees
+	const rotY = 0;
+	const rotZ = 0;
+
+	useEffect(() => {
+		if (ref.current) {
+			ref.current.renderOrder = 1; // Higher than default (0)
+		}
+	}, []);
+
 	return (
-		<mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -10, 0]}>
-			<planeGeometry args={[1000, 1000]} />
+		<mesh
+			ref={ref}
+			rotation={[
+				(rotX * Math.PI) / 180,
+				(rotY * Math.PI) / 180,
+				(rotZ * Math.PI) / 180,
+			]}
+			position={[x, y, z]}
+		>
+			<planeGeometry args={[width, height]} />
 			<meshStandardMaterial color="green" />
 		</mesh>
 	);
 }
 
-
 function App() {
 	const [activeNavButton, setActiveNavButton] = useState('home')
 	const [activeSocialButton, setActiveSocialButton] = useState(null)
 
+
+	const skyOptions = ['day', 'sunset', 'night', 'rain'];
+
+	const [skySettingIndex, setSkySettingIndex] = useState(0);
+
+	const currentSky = skyOptions[skySettingIndex];
+
+	const cycleSky = () => {
+		const nextIndex = (skySettingIndex + 1) % skyOptions.length;
+		setSkySettingIndex(nextIndex);
+	};
+
+	useEffect(() => {
+		console.log(`Sky changed to: ${currentSky}`);
+	}, [currentSky]);
 
 	const handleSocialClick = (name) => {
 		setActiveSocialButton(name)
@@ -45,12 +87,28 @@ function App() {
     `,
 			}}>
 
+			<Leva collapsed={false} /> {/* Add Leva panel */}
+
 			<div className='mx-auto w-custom h-custom rounded-xl p-2  bg-gradient-to-b from-gray-100 to-gray-200'>
+				<button onClick={cycleSky}>{currentSky}</button>
 				<div
 					className="overflow-clip glass-gradient flex relative h-[89%] w-full rounded-lg bg-gray-100  border border-gray-300 "
 					style={{ boxShadow: 'inset 0 12px 10px rgba(0, 0, 0, 0.4)' }}
 				>
-					<SkyBackdropPlane />
+					<SkyBackdropPlane time={currentSky} />
+					<button>sky</button>
+					{/* R3F scene with green plane above SkyBackdropPlane */}
+					<Canvas
+						style={{ position: 'absolute', inset: 0 }} // removed pointerEvents: 'none'
+						gl={{ alpha: true }}
+						camera={{ position: [0, 1, 0], fov: 50 }}
+					>
+						<ambientLight intensity={0.7} />
+						<directionalLight position={[10, 10, 5]} intensity={0.7} />
+						{/* <GreenPlane />
+						<OrbitControls /> */}
+					</Canvas>
+
 				</div>
 				<div className='w-full h-[10%] flex justify-center rounded-lg items-center mt-2'>
 					<div className='w-[100%] h-full flex justify-between items-center'>

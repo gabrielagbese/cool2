@@ -1,32 +1,9 @@
-// The sun, the sky and the clouds. By StillTravelling
-// https://www.shadertoy.com/view/tdSXzD
-//
-// MODIFIED to make water choppy.
-// MODIFIED to lower the horizon line.
-// MODIFIED to use a constant sun position and correctly control aurora intensity.
-
-// Many Thank yous go to the below for their amazing work
-// Day and night sky cycle. By László Matuska (@BitOfGold)
-// https://www.shadertoy.com/view/ltlSWB
-
-// Weather. By David Hoskins, May 2014.
-// https://www.shadertoy.com/view/4dsXWn
-
-// Edge of atmosphere
-// created by dmytro rubalskyi (ruba)
-// https://www.shadertoy.com/view/XlXGzB
-
-// Auroras
-// created by nimitz
-// https://www.shadertoy.com/view/XtGGRt
-
-// Sorry to those I've missed out!!
-
-// MODIFICATION START: New controls for sun position, aurora, and camera pitch.
-#define SUN_ELEVATION    0.2   // Sun height (e.g., 0.05 for sunset, -0.1 for night)
-#define SUN_AZIMUTH      0.0    // Sun horizontal position (-1.0 is left, 1.0 is right, 0.0 is center)
-#define AURORA_INTENSITY 0.01    // Reduces the brightness of the aurora (0.0 to disable, 1.0 is normal)
-#define CAMERA_PITCH     0.3    // Tilts the camera up to lower the horizon. 0.0 is level.
+// MODIFICATION START: New controls for sun position, aurora, camera pitch, and shadows.
+#define SUN_ELEVATION         0.4    // Sun height (e.g., 0.05 for sunset, -0.1 for night)
+#define SUN_AZIMUTH           0.0    // Sun horizontal position (-1.0 is left, 1.0 is right, 0.0 is center)
+#define AURORA_INTENSITY      0.01   // Reduces the brightness of the aurora (0.0 to disable, 1.0 is normal)
+#define CAMERA_PITCH          0.35   // Tilts the camera up to lower the horizon. 0.0 is level.
+#define CLOUD_SHADOW_STRENGTH 12.0   // Multiplies cloud density for shadow calculation. 1.0 is normal, higher is stronger.
 // MODIFICATION END
 
 #define ORIG_CLOUD 0
@@ -34,8 +11,8 @@
 #define SIMPLE_SUN 0
 #define NICE_HACK_SUN 1
 #define SOFT_SUN 1
-#define cloudy  0.5 //0.0 clear sky
-#define haze  0.01 * (cloudy*20.)
+#define cloudy  0.3 //0.0 clear sky
+#define haze  0.0 * (cloudy*20.)
 #define rainmulti 5.0 // makes clouds thicker
 #define rainy (10.0 -rainmulti)
 #define t iTime
@@ -44,9 +21,9 @@
 #define cameraheight 5e1 //50.
 #define mincloudheight 5e3 //5e3
 #define maxcloudheight 8e3 //8e3
-#define xaxiscloud t*5e2 //t*5e2 +t left -t right *speed
+#define xaxiscloud t*2e1 //t*5e2 +t left -t right *speed
 #define yaxiscloud 0. //0.
-#define zaxiscloud t*6e2 //t*6e2 +t away from horizon -t towards horizon *speed
+#define zaxiscloud t*2e2 //t*6e2 +t away from horizon -t towards horizon *speed
 #define cloudnoise 2e-4 //2e-4
 
 #define CHOPPINESS 0.08
@@ -54,30 +31,31 @@
 //#define cloud2
 
 
+
 //Performance
 const int steps = 16; //16 is fast, 128 or 256 is extreme high
-const int stepss = 16; //16 is fast, 16 or 32 is high 
+const int stepss = 16; //16 is fast, 16 or 32 is high
 
 //Environment
 const float R0 = 6360e3; //planet radius //6360e3 actual 6371km
 const float Ra = 6380e3; //atmosphere radius //6380e3 troposphere 8 to 14.5km
-const float I = 10.; //sun light power, 10.0 is normal
-const float SI = 5.; //sun intensity for sun
+const float I = 13.; //sun light power, 10.0 is normal
+const float SI = 9.; //sun intensity for sun
 const float g = 0.45; //light concentration .76 //.45 //.6  .45 is normaL
 const float g2 = g * g;
 
 const float ts= (cameraheight / 2.5e5);
 
-const float s = 0.999; //light concentration for sun
+const float s = .999; //light concentration for sun
 #if SOFT_SUN
 const float s2 = s;
 #else
 const float s2 = s * s;
 #endif
 const float Hr = 8e3; //Rayleigh scattering top //8e3
-const float Hm = 1.2e3; //Mie scattering top //1.3e3
+const float Hm = 1.2e2; //Mie scattering top //1.3e3
 
-vec3 bM = vec3(21e-6); //normal mie // vec3(21e-6)
+vec3 bM = vec3(16e-6); //normal mie // vec3(21e-6)
 vec3 bR = vec3(5.8e-6, 13.5e-6, 33.1e-6); //normal earth
 vec3 C = vec3(0., -R0, 0.); //planet center
 vec3 Ds = normalize(vec3(0., 0., -1.)); //sun direction?
@@ -129,7 +107,7 @@ float triNoise2d(in vec2 p, float spd)
         z2 *= 1.45;
         z *= .42;
 		p *= 1.21 + (rz-1.0)*.02;
-        
+
         rz += tri(p.x+tri(p.y))*z;
         p*= -m2;
 	}
@@ -165,10 +143,6 @@ vec4 aurora(vec3 ro, vec3 rd)
 
 //END AURORA STUFF
 
-float noise(in vec2 v) { 
-    return texture(iChannel0, (v+.5)/256., 0.).r; 
-}
-
 // by iq
 float Noise( in vec3 x )
 {
@@ -179,31 +153,6 @@ float Noise( in vec3 x )
 	vec2 uv = (p.xy+vec2(37.0,17.0)*p.z) + f.xy;
 	vec2 rg = texture( iChannel0, (uv+ 0.5)/256.0, -100.0).yx;
 	return mix( rg.x, rg.y, f.z );
-}
-
-// Functions to create choppy water
-float water_fbm(vec2 p) {
-    float total = 0.0;
-    float amplitude = 1.0;
-    float frequency = 1.0;
-    p *= 0.0005;
-
-    for (int i = 0; i < 5; i++) {
-        total += amplitude * noise(p * frequency);
-        frequency *= 2.0;
-        amplitude *= 0.5;
-    }
-    return total;
-}
-
-vec3 getWaterNormal(vec2 p, float time) {
-    vec2 p_anim = p + vec2(time * 20.0, time * 10.0);
-    vec2 e = vec2(1.0, 0.0);
-    float h = water_fbm(p_anim);
-    float hx = water_fbm(p_anim + e.xy);
-    float hy = water_fbm(p_anim + e.yx);
-    vec3 normal = vec3( (h - hx) * CHOPPINESS / e.x, 1.0, (h - hy) * CHOPPINESS / e.x );
-    return normalize(normal);
 }
 
 float fnoise( vec3 p, in float t )
@@ -232,7 +181,7 @@ void densities(in vec3 pos, out float rayleigh, out float mie) {
 	vec3 d = pos;
     d.y = 0.0;
     float dist = length(d);
-    
+
 	float cld = 0.;
 	if (mincloudheight < h && h < maxcloudheight) {
         cld = cloud(pos+vec3(xaxiscloud,yaxiscloud, zaxiscloud),t)*cloudy;
@@ -245,7 +194,7 @@ void densities(in vec3 pos, out float rayleigh, out float mie) {
             cld2 *= sin(3.1413*(h-12e3)/12e3) * cloudyhigh;
             cld2 = clamp(cld2,0.0,1.0);
         }
-    
+
     #endif
 
     #if ORIG_CLOUD
@@ -278,17 +227,18 @@ float escape(in vec3 p, in vec3 d, in float R) {
 	return (t1 >= 0.) ? t1 : t2;
 }
 
+// Original scatter function for rendering the sky
 void scatter(vec3 o, vec3 d, out vec3 col, out vec3 scat, in float t) {
-	float L = escape(o, d, Ra);	
+	float L = escape(o, d, Ra);
 	float mu = dot(d, Ds);
 	float opmu2 = 1. + mu*mu;
 	float phaseR = .0596831 * opmu2;
 	float phaseM = .1193662 * (1. - g2) * opmu2 / ((2. + g2) * pow(1. + g2 - 2.*g*mu, 1.5));
     float phaseS = .1193662 * (1. - s2) * opmu2 / ((2. + s2) * pow(1. + s2 - 2.*s*mu, 1.5));
-	
+
 	float depthR = 0., depthM = 0.;
 	vec3 R = vec3(0.), M = vec3(0.);
-	
+
 	float dl = L / float(steps);
 	for (int i = 0; i < steps; ++i) {
 		float l = float(i) * dl;
@@ -323,6 +273,84 @@ void scatter(vec3 o, vec3 d, out vec3 col, out vec3 scat, in float t) {
     scat = 0.1 *(bM*depthM);
 }
 
+//--- NEW FUNCTIONS FOR GROUND PLANE ---
+
+// Calculates how much sunlight reaches a specific point in the world.
+// It marches a ray from the point towards the sun and accumulates atmospheric
+// density (including clouds), which attenuates the light. This creates shadows.
+vec3 sunTransmittance(vec3 p) {
+    float Ls = escape(p, Ds, Ra); // Distance from point p to edge of atmosphere along sun direction
+    if (Ls <= 0.) return vec3(0.0); // Point is in planet's shadow, no direct light
+
+    float depthRs = 0., depthMs = 0.;
+    float dls = Ls / float(stepss);
+    for (int j = 0; j < stepss; ++j) {
+        float ls = float(j) * dls;
+        vec3 ps = (p + Ds * ls);
+        float dRs, dMs;
+        densities(ps, dRs, dMs); // Get air and cloud density at this point
+        depthRs += dRs * dls;
+        depthMs += dMs * dls;
+    }
+    // Return the transmittance factor.
+    // We multiply the Mie/cloud optical depth (depthMs) by our strength control.
+    // A larger depth value leads to a smaller exp() result, thus stronger attenuation (darker shadow).
+    return exp(-(bR * depthRs + bM * (depthMs * CLOUD_SHADOW_STRENGTH)));
+}
+
+
+// Calculates atmospheric effects (in-scattering and transmittance) for a ray of a specific length.
+// This is used for the view ray from the camera to the ground.
+void atmosphere(vec3 o, vec3 d, float L, out vec3 inscatter, out vec3 transmittance) {
+	float mu = dot(d, Ds);
+	float opmu2 = 1. + mu*mu;
+	float phaseR = .0596831 * opmu2;
+	float phaseM = .1193662 * (1. - g2) * opmu2 / ((2. + g2) * pow(1. + g2 - 2.*g*mu, 1.5));
+    float phaseS = .1193662 * (1. - s2) * opmu2 / ((2. + s2) * pow(1. + s2 - 2.*s*mu, 1.5));
+
+	float depthR = 0., depthM = 0.;
+	vec3 R = vec3(0.), M = vec3(0.);
+
+	float dl = L / float(steps);
+	for (int i = 0; i < steps; ++i) {
+		float l = float(i) * dl;
+		vec3 p = (o + d * l);
+		float dR, dM;
+		densities(p, dR, dM);
+		dR *= dl; dM *= dl;
+		depthR += dR;
+		depthM += dM;
+
+		float Ls = escape(p, Ds, Ra);
+		if (Ls > 0.) {
+			// March a secondary ray to the sun to see how much light reaches this point
+			float dls = Ls / float(stepss);
+			float depthRs = 0., depthMs = 0.;
+			for (int j = 0; j < stepss; ++j) {
+				float ls = float(j) * dls;
+				vec3 ps = ( p + Ds * ls );
+				float dRs, dMs;
+				densities(ps, dRs, dMs);
+				depthRs += dRs * dls;
+				depthMs += dMs * dls;
+			}
+			// A is the total attenuation: (sun -> point p) and (point p -> camera)
+			vec3 A = exp(-(bR * (depthRs + depthR) + bM * (depthMs + depthM)));
+			R += (A * dR);
+			M += A * dM ;
+		}
+	}
+    // Calculate the total light scattered into the camera's view (haze)
+    inscatter = (I) *(M * bM * (phaseM ));
+    #if NICE_HACK_SUN
+    inscatter += (SI) *(M * bM *phaseS);
+    #endif
+    inscatter += (I) *(R * bR * phaseR);
+
+    // Calculate the total transmittance from the ground point to the camera
+    transmittance = exp(-(bR * depthR + bM * depthM));
+}
+
 
 vec3 hash33(vec3 p)
 {
@@ -348,83 +376,76 @@ vec3 stars(in vec3 p)
     return c*c*.8;
 }
 
-//SIMPLE SUN STUFF... (code omitted for brevity, no changes)
-//...RAIN STUFF... (code omitted for brevity, no changes)
-
 void mainImage( out vec4 fragColor, in vec2 fragCoord ) {
 
 	float AR = iResolution.x/iResolution.y;
-    float M = 1.0; 
-    
+    float M = 1.0;
+
    	vec2 uv0 = (fragCoord.xy / iResolution.xy);
     uv0 *= M;
-    
+
     vec2 uv = uv0 * (2.0*M) - (1.0*M);
     uv.x *=AR;
-    
+
 	Ds = normalize(vec3(SUN_AZIMUTH, SUN_ELEVATION, (fov/-2.0)));
-    
+
 	vec3 O = vec3(0., cameraheight, 0.);
 	vec3 D = normalize(vec3(uv.x, uv.y + CAMERA_PITCH, -(fov*M)));
 
 	vec3 color = vec3(0.);
-    vec3 scat = vec3(0.);
-	float att = 1.;
-	vec3 star = vec3(0.);
-    vec4 aur = vec4(0.);
 
-    // MODIFICATION: Correctly determine night/day state based on sun elevation
-    // This value goes from 1.0 (full day) to 0.0 (full night).
     float day_factor = smoothstep(-0.05, 0.15, SUN_ELEVATION);
-
-    // This logic is restored from the original shader.
-    // staratt is 1.0 at night and 0.0 during day.
     float staratt = 1.0 - day_factor;
     float scatatt = 1.0 - day_factor;
 
 	if (D.y < -ts) {
-		float L = - O.y / D.y;
-        vec3 incidentVec = D; 
-		O = O + D * L;
-        
-        vec3 waterNormal = getWaterNormal(O.xz, t);
-        D = reflect(incidentVec, waterNormal);
+        // --- GROUND PLANE LOGIC ---
+        // The camera ray is pointing down, so it hits the ground.
 
-		att = .6;
-        star = stars(D);
-        if (day_factor < 0.8) { // Is it night time?
-            aur = aurora(O, D);
-        }
+        // 1. Find the intersection point on the plane y=0
+        float L = -O.y / D.y; // Distance to intersection
+        vec3 p = O + D * L;   // World-space position of the point on the ground
+
+        // 2. Calculate the lighting at that point on the ground
+        // Direct light from the sun, attenuated by atmosphere and clouds (creates shadows)
+        vec3 directLight = I * sunTransmittance(p);
+        // A simple ambient light to simulate skylight, so shadows aren't pure black
+        vec3 ambientLight = vec3(0.05, 0.05, 0.05) * (day_factor * 0.8 + 0.2);
+        // The intrinsic color of the ground (albedo)
+		vec3 groundAlbedo = vec3(0.02, 0.04, 0.02);
+        // The total light reflected by the ground surface
+        vec3 groundRadiance = groundAlbedo * (directLight + ambientLight);
+
+        // 3. Calculate atmospheric effects between the camera and the ground point
+        vec3 atm_inscatter, atm_transmittance;
+        atmosphere(O, D, L, atm_inscatter, atm_transmittance);
+
+        // 4. The final color is the atmospheric haze (in-scattering) plus the
+        // ground's color, attenuated by its travel through the atmosphere.
+        color = atm_inscatter + groundRadiance * atm_transmittance;
+
 	}
     else {
-     	star = stars(D);
+        // --- SKY LOGIC (Original Method) ---
+        // The ray is pointing up, so we render the sky.
+        vec3 sky_color = vec3(0.);
+        vec3 scat = vec3(0.); // Night glow term from original shader
+        scatter(O, D, sky_color, scat, t); // Calculate scattered sky light
+
+        // Add stars and aurora for night/dusk scenes
+     	vec3 star = stars(D);
+        vec4 aur = vec4(0.);
         if (day_factor < 0.8) { // Is it night time?
             float fade = smoothstep(0.,0.01,abs(D.y))*0.5+0.9;
             aur = aurora(O, D) * fade;
         }
+
+        // Combine all sky elements
+        color = sky_color;
+        color += scat * scatatt;
+        color += star * staratt;
+        color += aur.rgb * scatatt * AURORA_INTENSITY;
     }
-
-    star *= att;
-    star *= staratt;
-
-    scatter(O, D, color, scat, t);
-    color *= att;
-    scat *=  att;
-    scat *= scatatt; // Apply night glow effect correctly
-    
-	#if SIMPLE_SUN
-    // NOTE: This path would need to be reworked to use the new sun constants.
-	#endif
-    
-    color += scat;
-    color += star;
-    
-    // MODIFICATION: Apply the aurora with the new intensity control
-    color += aur.rgb * scatatt * AURORA_INTENSITY;
-    
-    #if ENABLE_RAIN
-    // ...
-    #endif
 
 	fragColor = vec4(pow(color, vec3(1.0/2.2)), 1.); //gamma correct
 }
