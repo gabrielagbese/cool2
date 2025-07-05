@@ -11,7 +11,13 @@ import ShaderToyMaterial from 'three-shadertoy-material';
 import SkyBackdropPlane from './SkyBackdropPlane';
 import { ShadertoyReact } from 'shadertoy-react';
 import { SkyPlane } from './SkyPlane';
-import { Leva, useControls } from 'leva'; // <-- add Leva
+import { Leva, useControls } from 'leva';
+import {
+	Sun,
+	CloudSun,
+	Moon,
+	CloudRain
+} from 'lucide-react';
 
 
 
@@ -55,16 +61,33 @@ function App() {
 	const [activeNavButton, setActiveNavButton] = useState('home')
 	const [activeSocialButton, setActiveSocialButton] = useState(null)
 
-
 	const skyOptions = ['day', 'sunset', 'night', 'rain'];
 
-	const [skySettingIndex, setSkySettingIndex] = useState(0);
+	const skyIcons = {
+		day: <Sun size={20} />,
+		sunset: <CloudSun size={20} />,
+		night: <Moon size={20} />,
+		rain: <CloudRain size={20} />
+	};
+
+	const skyButtonStyles = {
+		day: 'bg-sky-200 hover:bg-sky-300 text-yellow-400',    // light blue bg, yellow sun
+		sunset: 'bg-orange-200 hover:bg-orange-300 text-orange-500', // orange bg, orange icon
+		night: 'bg-gray-700 hover:bg-gray-800 text-blue-200',   // dark bg, pale icon
+		rain: 'bg-gray-300 hover:bg-gray-400 text-blue-700',       // blue bg, blue icon
+	};
+
+	const [skySettingIndex, setSkySettingIndex] = useState(() => {
+		const saved = localStorage.getItem('skySettingIndex');
+		return saved !== null ? parseInt(saved) : 0;
+	});
 
 	const currentSky = skyOptions[skySettingIndex];
 
 	const cycleSky = () => {
 		const nextIndex = (skySettingIndex + 1) % skyOptions.length;
 		setSkySettingIndex(nextIndex);
+		localStorage.setItem('skySettingIndex', nextIndex.toString());
 	};
 
 	useEffect(() => {
@@ -87,19 +110,21 @@ function App() {
     `,
 			}}>
 
-			<Leva collapsed={false} /> {/* Add Leva panel */}
-
+			<Leva collapsed={false} />
 			<div className='mx-auto w-custom h-custom rounded-xl p-2  bg-gradient-to-b from-gray-100 to-gray-200'>
-				<button onClick={cycleSky}>{currentSky}</button>
+
 				<div
-					className="overflow-clip glass-gradient flex relative h-[89%] w-full rounded-lg bg-gray-100  border border-gray-300 "
+					className="overflow-clip glass-gradient flex relative h-[81%] md:h-[81%] w-full rounded-lg bg-gray-100  border border-gray-300 "
 					style={{ boxShadow: 'inset 0 12px 10px rgba(0, 0, 0, 0.4)' }}
+
 				>
+					<button onClick={cycleSky} aria-label="Change sky">
+						{skyIcons[currentSky]}
+					</button>
 					<SkyBackdropPlane time={currentSky} />
 					<button>sky</button>
-					{/* R3F scene with green plane above SkyBackdropPlane */}
 					<Canvas
-						style={{ position: 'absolute', inset: 0 }} // removed pointerEvents: 'none'
+						style={{ position: 'absolute', inset: 0 }}
 						gl={{ alpha: true }}
 						camera={{ position: [0, 1, 0], fov: 50 }}
 					>
@@ -110,51 +135,72 @@ function App() {
 					</Canvas>
 
 				</div>
-				<div className='w-full h-[10%] flex justify-center rounded-lg items-center mt-2'>
-					<div className='w-[100%] h-full flex justify-between items-center'>
-						{/* Core buttons */}
-						<div className='flex gap-1.25 h-full items-center w-full'>
-							{['home', 'about', 'work'].map((btn) => (
-								<button
-									key={btn}
-									onClick={() => setActiveNavButton(btn)}
-									className={`h-[100%] flex-1 md:flex-none md:px-12 rounded-md capitalize transition-all duration-200 border bg-gray-200 border-gray-300 cursor-pointer shadow-[inset_0_1px_1px_rgba(0,0,0,0.2)] flex items-center justify-center gap-2
-            ${activeNavButton === btn
-											? 'bg-gray-200 shadow-[inset_0_4px_4px_rgba(0,0,0,0.3)] text-opacity-30'
-											: 'bg-gray-200 hover:bg-gray-200'
-										}`}
-								>
-									<div className={`w-2 h-2 rounded-full transition-colors duration-200 light-gradient
-        ${activeNavButton === btn ? 'bg-green-400' : 'bg-gray-700'}`}
+				<div className='w-full h-[6.5%] rounded  mt-2 flex justify-between items-center '>
+					<div className='w-auto h-full bg-zinc-900 flex-1 rounded-lg mr-2 text-white flex items-center p-2'>a</div>
+					<button
+						onClick={cycleSky}
+						className={`
+							h-[100%] aspect-square rounded-md transition-all duration-100 border bg-gray-200 border-gray-300 cursor-pointer shadow-[inset_0_1px_1px_rgba(0,0,0,0.2)] flex items-center justify-center
+							${skyButtonStyles[currentSky]}
+							text-xs font-semibold shadow transition leading-none min-h-0
+							active:shadow-[inset_0_4px_4px_rgba(0,0,0,0.3)]
+						`}
+						style={{ height: '2.75rem', minHeight: 0, lineHeight: '1rem' }}
+						aria-label="Change sky"
+					>
+						{skyIcons[currentSky]}
+					</button>
+				</div>
+				<div className='w-full h-[10%] flex flex-col lg:flex-row justify-center items-center gap-2 mt-2'>
 
-									/>
-									{btn}
-								</button>
-							))}
-						</div>
+					{/* Core buttons */}
+					<div className="flex items-center gap-2 w-full h-full">
+						{['home', 'about', 'work'].map((btn) => (
+							<button
+								key={btn}
+								onClick={() => setActiveNavButton(btn)}
+								className={`
+          h-full flex-1
+          rounded-md capitalize transition-all duration-200 border bg-gray-200 border-gray-300 cursor-pointer 
+          shadow-[inset_0_1px_1px_rgba(0,0,0,0.2)]
+          flex items-center justify-center gap-2
+          text-sm lg:px-12 lg:flex-none
+          ${activeNavButton === btn
+										? 'bg-gray-200 shadow-[inset_0_4px_4px_rgba(0,0,0,0.3)] text-opacity-30'
+										: 'hover:bg-gray-200'
+									}`}
+							>
+								<div className={`w-2 h-2 rounded-full transition-colors duration-200 light-gradient
+          ${activeNavButton === btn ? 'bg-green-400' : 'bg-gray-700'}`}
+								/>
+								{btn}
+							</button>
+						))}
+					</div>
 
-						{/* Social media buttons */}
-						<div className='hidden lg:flex gap-1.25 h-full items-center'>
-							{[
-								{ name: 'github', icon: <FaGithub size={20} /> },
-								{ name: 'linkedin', icon: <FaLinkedin size={20} /> },
-								{ name: 'twitter', icon: <FaTwitter size={20} /> }
-							].map(({ name, icon }) => (
-								<button
-									key={name}
-									onClick={() => handleSocialClick(name)}
-									className={`h-[100%] px-7.5 rounded-md transition-all duration-200 border bg-gray-200 border-gray-300 cursor-pointer shadow-[inset_0_1px_1px_rgba(0,0,0,0.2)]
-            ${activeSocialButton === name
-											? 'bg-gray-200 shadow-[inset_0_4px_4px_rgba(0,0,0,0.3)] text-opacity-70'
-											: 'bg-gray-200 hover:bg-gray-200'
-										}`}
-								>
-									{icon}
-								</button>
-							))}
-						</div>
+					{/* Social media buttons (only show on large screens) */}
+					<div className='hidden lg:flex gap-2 h-full items-center'>
+						{[
+							{ name: 'github', icon: <FaGithub size={20} /> },
+							{ name: 'linkedin', icon: <FaLinkedin size={20} /> },
+							{ name: 'twitter', icon: <FaTwitter size={20} /> }
+						].map(({ name, icon }) => (
+							<button
+								key={name}
+								onClick={() => handleSocialClick(name)}
+								className={`
+          h-full px-4 aspect-square rounded-md transition-all duration-200 border bg-gray-200 border-gray-300 cursor-pointer shadow-[inset_0_1px_1px_rgba(0,0,0,0.2)] flex items-center justify-center
+          ${activeSocialButton === name
+										? 'bg-gray-200 shadow-[inset_0_4px_4px_rgba(0,0,0,0.3)] text-opacity-70'
+										: 'hover:bg-gray-200'
+									}`}
+							>
+								{icon}
+							</button>
+						))}
 					</div>
 				</div>
+
 
 			</div>
 		</div>

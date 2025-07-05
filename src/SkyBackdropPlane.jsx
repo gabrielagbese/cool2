@@ -8,8 +8,8 @@ import rainShader from './skyRain.glsl';
 
 const textureUrls = [
     { url: "/NoiseTexture.png" },
-    { url: "/moon.png" },
-    { url: "/noisecl.png" }
+    { url: "/moon.png" }
+
 ];
 
 const shaders = {

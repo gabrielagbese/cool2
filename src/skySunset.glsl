@@ -1,5 +1,5 @@
 // MODIFICATION START: New controls for sun position, aurora, camera pitch, and shadows.
-#define SUN_ELEVATION         0.05    // Sun height (e.g., 0.05 for sunset, -0.1 for night)
+#define SUN_ELEVATION         0.075    // Sun height (e.g., 0.05 for sunset, -0.1 for night)
 #define SUN_AZIMUTH           0.0    // Sun horizontal position (-1.0 is left, 1.0 is right, 0.0 is center)
 #define AURORA_INTENSITY      0.01   // Reduces the brightness of the aurora (0.0 to disable, 1.0 is normal)
 #define CAMERA_PITCH          0.35   // Tilts the camera up to lower the horizon. 0.0 is level.
@@ -11,7 +11,7 @@
 #define SIMPLE_SUN 0
 #define NICE_HACK_SUN 1
 #define SOFT_SUN 1
-#define cloudy  0.3 //0.0 clear sky
+#define cloudy  0.5 //0.0 clear sky
 #define haze  0.0 * (cloudy*20.)
 #define rainmulti 5.0 // makes clouds thicker
 #define rainy (10.0 -rainmulti)
@@ -55,7 +55,7 @@ const float s2 = s * s;
 const float Hr = 8e3; //Rayleigh scattering top //8e3
 const float Hm = 1.2e2; //Mie scattering top //1.3e3
 
-vec3 bM = vec3(16e-6); //normal mie // vec3(21e-6)
+vec3 bM = vec3(26e-6); //normal mie // vec3(21e-6)
 vec3 bR = vec3(5.8e-6, 13.5e-6, 33.1e-6); //normal earth
 vec3 C = vec3(0., -R0, 0.); //planet center
 vec3 Ds = normalize(vec3(0., 0., -1.)); //sun direction?
@@ -410,9 +410,9 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord ) {
         // Direct light from the sun, attenuated by atmosphere and clouds (creates shadows)
         vec3 directLight = I * sunTransmittance(p);
         // A simple ambient light to simulate skylight, so shadows aren't pure black
-        vec3 ambientLight = vec3(0.05, 0.05, 0.05) * (day_factor * 0.8 + 0.2);
+        vec3 ambientLight = vec3(0.1, 0.1, 0.1) * (day_factor * 0.8 + 0.2);
         // The intrinsic color of the ground (albedo)
-		vec3 groundAlbedo = vec3(0.02, 0.04, 0.02);
+		vec3 groundAlbedo = vec3(0.2, 0.4, 0.2);
         // The total light reflected by the ground surface
         vec3 groundRadiance = groundAlbedo * (directLight + ambientLight);
 

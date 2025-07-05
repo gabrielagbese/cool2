@@ -11,7 +11,7 @@
 #define SIMPLE_SUN 0
 #define NICE_HACK_SUN 1
 #define SOFT_SUN 1
-#define cloudy  0.3 //0.0 clear sky
+#define cloudy  0.5 //0.0 clear sky
 #define haze  0.0 * (cloudy*20.)
 #define rainmulti 5.0 // makes clouds thicker
 #define rainy (10.0 -rainmulti)
@@ -410,9 +410,9 @@ void mainImage( out vec4 fragColor, in vec2 fragCoord ) {
         // Direct light from the sun, attenuated by atmosphere and clouds (creates shadows)
         vec3 directLight = I * sunTransmittance(p);
         // A simple ambient light to simulate skylight, so shadows aren't pure black
-        vec3 ambientLight = vec3(0.05, 0.05, 0.05) * (day_factor * 0.8 + 0.2);
+        vec3 ambientLight = vec3(0.075, 0.075, 0.075) * (day_factor * 0.8 + 0.2);
         // The intrinsic color of the ground (albedo)
-		vec3 groundAlbedo = vec3(0.02, 0.04, 0.02);
+		vec3 groundAlbedo = vec3(0.4, 0.6, 0.4);
         // The total light reflected by the ground surface
         vec3 groundRadiance = groundAlbedo * (directLight + ambientLight);
 
