@@ -2,7 +2,7 @@
 #define SUN_ELEVATION         0.4    // Sun height (e.g., 0.05 for sunset, -0.1 for night)
 #define SUN_AZIMUTH           0.0    // Sun horizontal position (-1.0 is left, 1.0 is right, 0.0 is center)
 #define AURORA_INTENSITY      0.01   // Reduces the brightness of the aurora (0.0 to disable, 1.0 is normal)
-#define CAMERA_PITCH          0.35   // Tilts the camera up to lower the horizon. 0.0 is level.
+#define CAMERA_PITCH          0.4   // Tilts the camera up to lower the horizon. 0.0 is level.
 #define CLOUD_SHADOW_STRENGTH 12.0   // Multiplies cloud density for shadow calculation. 1.0 is normal, higher is stronger.
 // MODIFICATION END
 

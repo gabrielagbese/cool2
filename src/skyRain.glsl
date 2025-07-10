@@ -7,20 +7,20 @@
 // USER CONTROLS (Rain on Glass Effect)
 // =================================================================================
 #define RAIN_AMOUNT          0.9    // (0.0 to 1.0) Controls the amount of rain streaks and drops on the glass.
-#define DROP_SIZE            0.5   // (0.5 to 2.0+) Controls the size of the raindrops.
+#define DROP_SIZE           0.2   // (0.5 to 2.0+) Controls the size of the raindrops and their trails.
 #define FOG_DENSITY          1.0    // (0.0 to 1.0+) Controls the BLURRINESS of the background behind the fog.
-#define FOG_TRANSPARENCY     0.94    // (0.0 to 1.0) Controls how see-through the fog is. 0.0 is opaque, 1.0 is fully transparent.
+#define FOG_TRANSPARENCY     0.8    // (0.0 to 1.0) Controls how see-through the fog is. 0.0 is opaque, 1.0 is fully transparent.
 #define FOG_COLOR            vec3(0.15, 0.16, 0.18) // The color of the fog on the glass.
 #define LIGHTNING_INTENSITY  1.0    // (0.0 to 2.0+) How bright the lightning flashes are. Set to 0.0 to disable.
 
 // =================================================================================
 // BACKGROUND CONTROLS (Atmospheric Scene)
 // =================================================================================
-#define ATMOSPHERE_TINT      vec3(0.65, 0.75, 1.1) // (RGB) Tweak the overall color of the sky. >1.0 boosts a color, <1.0 reduces it.
+#define ATMOSPHERE_TINT      vec3(1.1, 1.2, 1.5) // (RGB) Tweak the overall color of the sky. >1.0 boosts a color, <1.0 reduces it.
 #define SUN_ELEVATION        0.2    // Lower sun for more diffuse, ambient lighting.
 #define SUN_AZIMUTH          0.0    // Sun horizontal position (-1.0 is left, 1.0 is right, 0.0 is center)
 #define AURORA_INTENSITY     0.0    // No aurora on a cloudy day.
-#define CAMERA_PITCH         0.15   // Lower the camera pitch for a more grounded, enclosed feeling.
+#define CAMERA_PITCH         0.4   // Lower the camera pitch for a more grounded, enclosed feeling.
 #define CLOUD_SHADOW_STRENGTH 2.0   // Drastically reduce shadow strength for very soft, diffuse lighting.
 
 // =================================================================================
@@ -158,7 +158,11 @@ vec2 DropLayer2(vec2 uv, float t) {
     
     float r = sqrt(S(1., y, st.y));
     float cd = abs(st.x-x);
-    float trail = S(.23*r, .15*r*r, cd);
+    
+    // --- THIS IS THE CORRECTED LINE ---
+    // The trail width is now also multiplied by DROP_SIZE to match the visible drop.
+    float trail = S(.23*r * DROP_SIZE, .15*r*r * DROP_SIZE, cd);
+    
     float trailFront = S(-.02, .02, st.y-y);
     trail *= trailFront*r*r;
     y = UV.y;
@@ -437,7 +441,7 @@ vec3 renderBackground( in vec2 fragCoord ) {
         float L = -O.y / D.y;
         vec3 p = O + D * L;
         vec3 directLight = I * sunTransmittance(p);
-        vec3 ambientLight = vec3(0.75, 0.75, 0.75) * (day_factor * 0.8 + 0.2);
+        vec3 ambientLight = vec3(0.7, 0.7, 0.7) * (day_factor * 0.8 + 0.2);
 		vec3 groundAlbedo = vec3(0.02, 0.04, 0.02);
         vec3 groundRadiance = groundAlbedo * (directLight + ambientLight);
         vec3 atm_inscatter, atm_transmittance;
