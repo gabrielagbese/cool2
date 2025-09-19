@@ -10,7 +10,7 @@ import fragmentShader from './skyShader.glsl';
 
 // The textures must be in the /public folder
 const textureUrls = [
-    { url: "/NoiseTexture.png" },   // iChannel0
+    { url: "/noisefix" }, // iChannel0
     { url: "/moon.png" },      // iChannel1
     { url: "/noisecl.png" }  // iChannel2
 ];
@@ -28,7 +28,6 @@ export default function SkyBackdropPlane() {
             <ShadertoyReact
                 fs={fragmentShader}
                 textures={textureUrls}
-
             />
         </div>
     );

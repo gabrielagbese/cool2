@@ -1,16 +1,13 @@
 import './App.css'
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import LiquidGlass from 'liquid-glass-react'
 import { FaGithub, FaLinkedin, FaTwitter } from 'react-icons/fa'
-import React, { useRef, useEffect } from 'react';
+import React from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import SkyShaderMaterial from './SkyShaderMaterial';
 import * as THREE from 'three';
 import { OrbitControls, Sky } from '@react-three/drei';
-import ShaderToyMaterial from 'three-shadertoy-material';
 import SkyBackdropPlane from './SkyBackdropPlane';
-import { ShadertoyReact } from 'shadertoy-react';
-import { SkyPlane } from './SkyPlane';
+import { gsap } from 'gsap';
 
 
 
@@ -27,7 +24,7 @@ function GroundPlane() {
 function App() {
 	const [activeNavButton, setActiveNavButton] = useState('home')
 	const [activeSocialButton, setActiveSocialButton] = useState(null)
-
+	const [sunElevation, setSunElevation] = useState(0.5);
 
 	const handleSocialClick = (name) => {
 		setActiveSocialButton(name)
@@ -36,8 +33,18 @@ function App() {
 		}, 200) // 200ms matches the transition duration
 	}
 
+	const animateSunElevation = (target) => {
+		gsap.to({ value: sunElevation }, {
+			value: target,
+			duration: 2,
+			onUpdate: (e) => {
+				setSunElevation(e.value);
+			}
+		});
+	};
+
 	return (
-		<div className="w-[95vw] md:max-w-[70vw]  lg:max-w-[800px] h-[90vh] lg:h-[90vh] rounded-xl   bg-gradient-to-b from-gray-300 to-gray-50"
+		<div className="w-[95vw] md:max-w-[70vw]  lg:max-w-[800px] h-[89vh] lg:h-[90vh] rounded-xl   bg-gradient-to-b from-gray-300 to-gray-50"
 			style={{
 				boxShadow: `
       inset 0 -15px 0 0 #BFBFC3 ,  /* thick bottom border */
@@ -45,14 +52,19 @@ function App() {
     `,
 			}}>
 
-			<div className='mx-auto w-custom h-custom rounded-xl p-2  bg-gradient-to-b from-gray-100 to-gray-200'>
+			<div className='mx-auto w-custom h-custom rounded-xl p-2  bg-gradient-to-b from-gray-100 to-gray-200 flex flex-col justify-between'>
+				{/* <button onClick={() => animateSunElevation(0.5)}>day</button>
+				<button onClick={() => animateSunElevation(-0.1)}>night</button>
+				<button onClick={() => animateSunElevation(0.05)}>sunset</button> */}
 				<div
-					className="overflow-clip glass-gradient flex relative h-[89%] w-full rounded-lg bg-gray-100  border border-gray-300 "
+					className="overflow-clip glass-gradient flex relative flex-1 mb-2 w-full rounded-lg bg-gray-100   border border-gray-300 "
 					style={{ boxShadow: 'inset 0 12px 10px rgba(0, 0, 0, 0.4)' }}
 				>
-					<SkyBackdropPlane />
+
+					{/* <SkyBackdropPlane sunElevation={sunElevation} /> */}
+
 				</div>
-				<div className='w-full h-[10%] flex justify-center rounded-lg items-center mt-2'>
+				<div className='w-full h-[10%] flex justify-center rounded-lg items-center '>
 					<div className='w-[100%] h-full flex justify-between items-center'>
 						{/* Core buttons */}
 						<div className='flex gap-1.25 h-full items-center w-full'>
